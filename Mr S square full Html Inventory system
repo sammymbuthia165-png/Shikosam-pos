@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MR S SQUARE POS & INVENTORY - Mobile Friendly</title>
+
+<!-- Chart.js CDN embedded -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{--brand:#0f766e;--accent:#f97316;--danger:#dc2626;--warning:#facc15;--bg:#f7fafc;--muted:#6b7280}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+body{background:var(--bg);color:#062524;font-size:14px}
+.app{display:flex;min-height:100vh}
+.sidebar{width:260px;background:white;border-right:1px solid #e6eef0;padding:12px;overflow:auto;transition:all 0.3s}
+.sidebar.collapsed{width:0;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.brand h1{font-size:18px;color:var(--brand)}
+.nav a{display:block;padding:8px 10px;color:#064943;text-decoration:none;border-radius:6px;margin-bottom:4px}
+.nav a.active{background:#ebf8f5}
+.main{flex:1;padding:12px;overflow:auto;transition:all 0.3s}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.card{background:white;padding:12px;border-radius:10px;border:1px solid #e6eef0;margin-bottom:12px}
+.small{font-size:12px;color:var(--muted)}
+.btn{background:var(--brand);color:white;padding:8px 10px;border:none;border-radius:8px;cursor:pointer;font-size:13px}
+.input,select,textarea{padding:6px;border:1px solid #e6eef0;border-radius:8px;width:100%}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table th,.table td{padding:6px;border-bottom:1px solid #eef6f5;text-align:left;font-size:13px}
+.kds{background:var(--brand);color:white;padding:4px;border-radius:4px;font-size:12px}
+.muted{color:var(--muted)}
+.flex{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grid-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.room-card{padding:6px;border-radius:6px;text-align:center;font-size:12px}
+.room-available{background:#dcfce7;border:1px solid #bbf7d0}
+.room-occupied{background:#fed7aa;border:1px solid #fb923c}
+.room-dirty{background:#fee2e2;border:1px solid #fecaca}
+.badge{padding:2px 6px;border-radius:6px;color:white;font-size:11px;display:inline-block}
+.barista{background:#f97316}
+.juiceman{background:#22c55e}
+.kitchen{background:#3b82f6}
+.bar{background:#8b5cf6}
+.store{background:#f43f5e}
+.hamburger{display:none;cursor:pointer;font-size:20px;margin-right:10px}
+@media(max-width:768px){
+  .sidebar{position:absolute;z-index:10;height:100%;left:-300px;top:0}
+  .sidebar.show{left:0}
+  .hamburger{display:block}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="#0f766e"/></svg>
+      <div><h1>MR S SQUARE POS & INVENTORY</h1><div class="small">50-room hotel + POS suite</div></div>
+    </div>
+
+    <nav class="nav" aria-label="Navigation">
+      <a href="#" data-view="dashboard" class="active">Dashboard</a>
+      <a href="#" data-view="pos">Point of Sale</a>
+      <a href="#" data-view="inventory">Inventory</a>
+      <a href="#" data-view="reservations">Reservations</a>
+      <a href="#" data-view="rooms">Rooms & Housekeeping</a>
+      <a href="#" data-view="folios">Guest Folios</a>
+      <a href="#" data-view="analytics">Analytics</a>
+      <a href="#" data-view="settings">Settings / Export</a>
+    </nav>
+
+    <div style="margin-top:12px">
+      <button id="seedBtn" class="btn" style="width:100%">Seed Demo (50 rooms)</button>
+    </div>
+    <div style="margin-top:8px">
+      <button id="exportBtn" class="btn" style="width:100%;background:#0c6b58">Export JSON</button>
+    </div>
+    <div style="margin-top:8px"><input id="importFile" type="file" accept="application/json" style="width:100%"/></div>
+    <div style="margin-top:8px"><div id="currentUser" class="small">Not signed in</div></div>
+  </aside>
+
+  <main class="main">
+    <header class="header">
+      <div class="flex" style="align-items:center">
+        <span class="hamburger" id="hamburger">&#9776;</span>
+        <div><h2 id="pageTitle">Dashboard</h2><div class="small">Hotel + Restaurant + POS — demo</div></div>
+      </div>
+      <div class="small" id="now"></div>
+    </header>
+
+    <div id="views">
+      <!-- DASHBOARD -->
+      <section data-view="dashboard" class="view card">
+        <h3>Overview</h3>
+        <div class="flex" id="overview">
+          <div class="card" style="flex:1;text-align:center">
+            <div>Total Rooms</div>
+            <strong id="analyticsRooms">0</strong>
+          </div>
+          <div class="card" style="flex:1;text-align:center">
+            <div>Occupied</div>
+            <strong id="analyticsOccupied">0</strong>
+          </div>
+          <div class="card" style="flex:1;text-align:center">
+            <div>Available</div>
+            <strong id="analyticsAvailable">0</strong>
+          </div>
+          <div class="card" style="flex:1;text-align:center">
+            <div>Revenue Today ($)</div>
+            <strong id="analyticsRevenue">0</strong>
+          </div>
+        </div>
+        <h4 style="margin-top:12px">Occupancy Chart</h4>
+        <canvas id="occupancyChart" style="height:200px"></canvas>
+        <h4 style="margin-top:12px">Revenue Chart</h4>
+        <canvas id="revenueChart" style="height:200px"></canvas>
+
+        <h4 style="margin-top:12px">Rooms Snapshot</h4>
+        <div id="roomsSnapshot" class="grid-rooms" style="margin-top:6px"></div>
+      </section>
+
+      <!-- POS -->
+      <section data-view="pos" class="view card" style="display:none">
+        <h3>Point of Sale</h3>
+        <div class="flex" style="margin-bottom:6px">
+          <input type="text" id="posItemName" class="input" placeholder="Item Name">
+          <input type="number" id="posItemQty" class="input" style="width:70px" placeholder="Qty" value="1">
+          <input type="number" id="posItemPrice" class="input" style="width:90px" placeholder="Price">
+          <button id="addPosItem" class="btn">Add</button>
+        </div>
+        <table class="table" id="posTable">
+          <thead>
+            <tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th>Action</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="flex" style="justify-content:space-between;margin-top:6px">
+          <div class="small">Grand Total: <span id="posTotal">0</span></div>
+          <button id="posClear" class="btn" style="background:var(--danger)">Clear</button>
+        </div>
+      </section>
+
+      <!-- INVENTORY -->
+      <section data-view="inventory" class="view card" style="display:none">
+        <h3>Inventory</h3>
+        <div class="flex" style="margin-bottom:6px">
+          <input type="text" id="invName" class="input" placeholder="Product Name">
+          <input type="number" id="invQty" class="input" style="width:70px" placeholder="Qty">
+          <select id="invDept" class="input" style="width:110px">
+            <option value="Barista">Barista ☕</option>
+            <option value="Juiceman">Juiceman 🥤</option>
+            <option value="Kitchen">Kitchen 🍳</option>
+            <option value="Bar">Bar 🍸</option>
+            <option value="Store">Store 📦</option>
+          </select>
+          <button id="addInvItem" class="btn">Add</button>
+        </div>
+        <table class="table" id="invTable">
+          <thead><tr><th>Product</th><th>Qty</th><th>Dept</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- RESERVATIONS -->
+      <section data-view="reservations" class="view card" style="display:none">
+        <h3>Reservations</h3>
+        <div class="flex" style="margin-bottom:6px">
+          <input type="text" id="resGuest" class="input" placeholder="Guest Name">
+          <select id="resRoom" class="input" style="width:110px"></select>
+          <input type="date" id="resDate" class="input">
+          <button id="addRes" class="btn">Reserve</button>
+        </div>
+        <table class="table" id="resTable">
+          <thead><tr><th>Guest</th><th>Room</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- ROOMS -->
+      <section data-view="rooms" class="view card" style="display:none">
+        <h3>Rooms & Housekeeping</h3>
+        <div id="roomGrid" class="grid-rooms"></div>
+      </section>
+
+      <!-- FOLIOS -->
+      <section data-view="folios" class="view card" style="display:none">
+        <h3>Guest Folios / Billing</h3>
+        <div class="flex" style="margin-bottom:6px">
+          <select id="folioGuest" class="input" style="width:200px"></select>
+          <input type="text" id="folioDesc" class="input" placeholder="Charge Description">
+          <input type="number" id="folioAmt" class="input" style="width:90px" placeholder="Amount">
+          <button id="addFolio" class="btn">Add Charge</button>
+        </div>
+        <table class="table" id="folioTable">
+          <thead><tr><th>Description</th><th>Amount</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="flex" style="justify-content:space-between;margin-top:6px">
+          <div class="small">Total Charges: <span id="folioTotal">0</span></div>
+          <button id="checkoutFolio" class="btn" style="background:#0c6b58">Check Out & Print</button>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section data-view="analytics" class="view card" style="display:none">
+        <h3>Analytics</h3>
+        <div class="flex" style="flex-wrap:wrap;gap:6px">
+          <div class="card" style="flex:1;text-align:center">Total Rooms: <strong id="analyticsRooms2">0</strong></div>
+          <div class="card" style="flex:1;text-align:center">Occupied: <strong id="analyticsOccupied2">0</strong></div>
+          <div class="card" style="flex:1;text-align:center">Available: <strong id="analyticsAvailable2">0</strong></div>
+          <div class="card" style="flex:1;text-align:center">Revenue Today: $<strong id="analyticsRevenue2">0</strong></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section data-view="settings" class="view card" style="display:none">
+        <h3>Settings / Export</h3>
+        <p>Export JSON or import previously saved data for offline usage.</p>
+      </section>
+
+    </div>
+    <div class="footer small" style="text-align:center;margin-top:12px;padding-bottom:12px">© 2025 MR S SQUARE POS & INVENTORY</div>
+  </main>
+</div>
+
+<script>
+// ====== GLOBAL DATA ======
+let rooms=[], reservations=[], inventory=[], posItems=[], folios=[];
+
+// ====== UTILITY ======
+const $=id=>document.getElementById(id);
+function formatDate(d){return d.toISOString().split('T')[0];}
+
+// ====== HAMBURGER ======
+const sidebar=$('sidebar');
+$('hamburger').addEventListener('click',()=>{ sidebar.classList.toggle('show'); });
+
+// ====== CLOCK ======
+function updateClock(){ $('now').innerText=new Date().toLocaleString(); }
+setInterval(updateClock,1000); updateClock();
+
+// ====== SEED ROOMS ======
+$('seedBtn').addEventListener('click',()=>{
+  rooms=[]; reservations=[]; inventory=[]; posItems=[]; folios=[];
+  for(let i=1;i<=50;i++){ rooms.push({id:i,name:'Room '+i,status:'available'}); }
+  updateAll(); alert('50 rooms seeded successfully!');
+});
+
+// ====== NAVIGATION ======
+document.querySelectorAll('.nav a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.nav a').forEach(n=>n.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.style.display='none');
+    document.querySelector([data-view="${a.dataset.view}"]).style.display='block';
+    sidebar.classList.remove('show');
+  });
+});
+
+// ====== ROOM GRID & SNAPSHOT ======
+function updateRoomGrid(){ 
+  const grid=$('roomGrid'); grid.innerHTML='';
+  rooms.forEach(r=>{
+    const div=document.createElement('div'); 
+    div.className='room-card '+(r.status==='available'?'room-available':r.status==='occupied'?'room-occupied':'room-dirty');
+    div.innerHTML=${r.name}<br><small>${r.status}</small>; grid.appendChild(div);
+  });
+}
+function updateRoomsSnapshot(){
+  const snap=$('roomsSnapshot'); snap.innerHTML='';
+  rooms.forEach(r=>{
+    const div=document.createElement('div'); 
+    div.className='room-card '+(r.status==='available'?'room-available':r.status==='occupied'?'room-occupied':'room-dirty');
+    div.innerHTML=${r.name}<br><small>${r.status}</small>; snap.appendChild(div);
+  });
+}
+function populateRoomSelect(){
+  const sel=$('resRoom'); sel.innerHTML='';
+  rooms.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.innerText=r.name; sel.appendChild(o); });
+  const folioSel=$('folioGuest'); folioSel.innerHTML='';
+  reservations.forEach(res=>{ const o=document.createElement('option'); o.value=res.guest; o.innerText=res.guest+' ('+rooms.find(r=>r.id==res.room).name+')'; folioSel.appendChild(o); });
+}
+
+// ====== POS ======
+$('addPosItem').addEventListener('click',()=>{
+  const name=$('posItemName').value.trim();
+  const qty=parseInt($('posItemQty').value)||1;
+  const price=parseFloat($('posItemPrice').value)||0;
+  if(name && qty>0 && price>=0){ posItems.push({name,qty,price,total:qty*price}); updatePOSTable(); $('posItemName').value=''; $('posItemQty').value=1; $('posItemPrice').value=''; }
+});
+function updatePOSTable(){
+  const tbody=$('posTable').querySelector('tbody'); tbody.innerHTML=''; let total=0;
+  posItems.forEach((p,i)=>{ total+=p.total; const tr=document.createElement('tr');
+    tr.innerHTML=<td>${p.name}</td><td>${p.qty}</td><td>${p.price}</td><td>${p.total}</td><td><button onclick="posItems.splice(${i},1);updatePOSTable()" class="btn" style="background:${'var(--danger)'}">X</button></td>;
+    tbody.appendChild(tr);
+  }); $('posTotal').innerText=total.toFixed(2);
+}
+$('posClear').addEventListener('click',()=>{ posItems=[]; updatePOSTable(); });
+
+// ====== INVENTORY ======
+$('addInvItem').addEventListener('click',()=>{
+  const name=$('invName').value.trim(); const qty=parseInt($('invQty').value)||0; const dept=$('invDept').value;
+  if(name && qty>0){ inventory.push({name,qty,dept}); updateInvTable(); $('invName').value=''; $('invQty').value=''; }
+});
+function updateInvTable(){
+  const tbody=$('invTable').querySelector('tbody'); tbody.innerHTML='';
+  inventory.forEach((item,i)=>{ const tr=document.createElement('tr');
+    const deptClass=item.dept.toLowerCase(); tr.innerHTML=<td>${item.name}</td><td>${item.qty}</td><td><span class="badge ${deptClass}">${item.dept}</span></td><td><button onclick="inventory.splice(${i},1);updateInvTable()" class="btn" style="background:${'var(--danger)'}">X</button></td>;
+    tbody.appendChild(tr);
+  });
+}
+
+// ====== RESERVATIONS ======
+$('addRes').addEventListener('click',()=>{
+  const guest=$('resGuest').value.trim(); const room=parseInt($('resRoom').value); const date=$('resDate').value;
+  if(guest && room && date){ reservations.push({guest,room,date,status:'reserved'}); rooms.find(r=>r.id==room).status='occupied'; updateAll(); $('resGuest').value=''; $('resDate').value=''; }
+});
+function updateResTable(){
+  const tbody=$('resTable').querySelector('tbody'); tbody.innerHTML='';
+  reservations.forEach((res,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${res.guest}</td><td>${rooms.find(r=>r.id==res.room).name}</td><td>${res.date}</td><td>${res.status}</td>
+    <td><button onclick="checkoutReservation(${i})" class="btn" style="background:#0c6b58">Check Out</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function checkoutReservation(i){ const res=reservations[i]; rooms.find(r=>r.id==res.room).status='dirty'; reservations.splice(i,1); updateAll(); }
+
+// ====== FOLIOS ======
+$('addFolio').addEventListener('click',()=>{
+  const guest=$('folioGuest').value; const desc=$('folioDesc').value.trim(); const amt=parseFloat($('folioAmt').value)||0;
+  if(guest && desc && amt>0){ folios.push({guest,desc,amt}); updateFolioTable(); $('folioDesc').value=''; $('folioAmt').value=''; }
+});
+function updateFolioTable(){ const tbody=$('folioTable').querySelector('tbody'); tbody.innerHTML=''; let total=0;
+  folios.forEach((f,i)=>{ total+=f.amt; const tr=document.createElement('tr'); tr.innerHTML=<td>${f.desc}</td><td>${f.amt}</td><td><button onclick="folios.splice(${i},1);updateFolioTable()" class="btn" style="background:${'var(--danger)'}">X</button></td>; tbody.appendChild(tr); });
+  $('folioTotal').innerText=total.toFixed(2);
+}
+$('checkoutFolio').addEventListener('click',()=>{ alert('Guest checked out. Total: $'+$('folioTotal').innerText); folios=[]; updateAll(); });
+
+// ====== ANALYTICS ======
+let occupancyChart,revenueChart;
+function updateAnalytics(){
+  $('analyticsRooms').innerText=rooms.length; $('analyticsOccupied').innerText=rooms.filter(r=>r.status==='occupied').length;
+  $('analyticsAvailable').innerText=rooms.filter(r=>r.status==='available').length;
+  $('analyticsRevenue').innerText=(folios.reduce((a,b)=>a+b.amt,0)+posItems.reduce((a,b)=>a+b.total,0)).toFixed(2);
+  $('analyticsRooms2').innerText=rooms.length; $('analyticsOccupied2').innerText=rooms.filter(r=>r.status==='occupied').length;
+  $('analyticsAvailable2').innerText=rooms.filter(r=>r.status==='available').length;
+  $('analyticsRevenue2').innerText=(folios.reduce((a,b)=>a+b.amt,0)+posItems.reduce((a,b)=>a+b.total,0)).toFixed(2);
+
+  const occData=[rooms.filter(r=>r.status==='available').length, rooms.filter(r=>r.status==='occupied').length, rooms.filter(r=>r.status==='dirty').length];
+  if(!occupancyChart){ const ctx=$('occupancyChart').getContext('2d'); occupancyChart=new Chart(ctx,{type:'doughnut',data:{labels:['Available','Occupied','Dirty'],datasets:[{data:occData,backgroundColor:['#22c55e','#fb923c','#f87171']}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});}
+  else{ occupancyChart.data.datasets[0].data=occData; occupancyChart.update(); }
+
+  const revData=[posItems.reduce((a,b)=>a+b.total,0), folios.reduce((a,b)=>a+b.amt,0)];
+  if(!revenueChart){ const ctx=$('revenueChart').getContext('2d'); revenueChart=new Chart(ctx,{type:'bar',data:{labels:['POS','Folios'],datasets:[{label:'Revenue',data:revData,backgroundColor:['#3b82f6','#f97316']}]},options:{responsive:true,plugins:{legend:{display:false}}}});}
+  else{ revenueChart.data.datasets[0].data=revData; revenueChart.update();}
+}
+
+// ====== EXPORT / IMPORT ======
+$('exportBtn').addEventListener('click',()=>{
+  const data={rooms,reservations,inventory,posItems,folios};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='mr_s_square_data.json'; a.click(); URL.revokeObjectURL(url);
+});
+$('importFile').addEventListener('change',e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{ try{ const data=JSON.parse(ev.target.result); rooms=data.rooms||[]; reservations=data.reservations||[]; inventory=data.inventory||[]; posItems=data.posItems||[]; folios=data.folios||[]; updateAll(); alert('Data imported successfully!');}catch(err){alert('Invalid JSON file');} };
+  reader.readAsText(file);
+});
+
+// ====== UPDATE ALL ======
+function updateAll(){ updateRoomGrid(); updateRoomsSnapshot(); populateRoomSelect(); updateResTable(); updateInvTable(); updatePOSTable(); updateFolioTable(); updateAnalytics(); }
+</script>
+</body>
+</html>
